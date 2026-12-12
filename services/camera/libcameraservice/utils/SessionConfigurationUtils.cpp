@@ -217,7 +217,13 @@ bool roundBufferDimensionNearest(int32_t width, int32_t height,
         }
     }
 
-    if (isPriviledgedClient == true && bestWidth == -1) {
+    // Privileged vendor camera apps request YUV/BLOB/Y8/Y16 sizes that are not listed in the
+    // static stream configurations (e.g. 65:24 XPan captures); keep the requested size instead
+    // of rounding to the nearest listed one. Other formats only bypass when nothing is listed.
+    if (isPriviledgedClient == true &&
+            (bestWidth == -1 || format == HAL_PIXEL_FORMAT_YCbCr_420_888 ||
+             format == HAL_PIXEL_FORMAT_BLOB || format == HAL_PIXEL_FORMAT_Y8 ||
+             format == HAL_PIXEL_FORMAT_Y16)) {
         ALOGI("Bypass roundBufferDimensionNearest for privilegedClient "
                 "width %d height %d for format %d", width, height, format);
         bestWidth  = width;
