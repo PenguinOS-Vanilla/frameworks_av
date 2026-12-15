@@ -4565,7 +4565,8 @@ audio_io_handle_t AudioPolicyManager::selectOutputForMusicEffects()
     // 1: An offloaded output. If the effect ends up not being offloadable,
     //    AudioFlinger will invalidate the track and the offloaded output
     //    will be closed causing the effect to be moved to a PCM output.
-    // 2: Spatializer output if the stereo spatializer feature enabled
+    // Never the spatializer output: the Dolby spatializer runs its own DAP with the
+    // same settings, so a global DAP there would process the binaural mix twice.
 // QTI_BEGIN: 2018-03-22: Audio: add support to enable track offload using direct output
     // 3: A deep buffer output
     // 4: The primary output
@@ -4585,7 +4586,6 @@ audio_io_handle_t AudioPolicyManager::selectOutputForMusicEffects()
 
     while (output == AUDIO_IO_HANDLE_NONE) {
         audio_io_handle_t outputOffloaded = AUDIO_IO_HANDLE_NONE;
-        audio_io_handle_t outputSpatializer = AUDIO_IO_HANDLE_NONE;
         audio_io_handle_t outputDeepBuffer = AUDIO_IO_HANDLE_NONE;
         audio_io_handle_t outputPrimary = AUDIO_IO_HANDLE_NONE;
 // QTI_BEGIN: 2024-12-26: Audio: audiopolicy: Fix behavior of selectOutputForMusicEffects
@@ -4601,11 +4601,6 @@ audio_io_handle_t AudioPolicyManager::selectOutputForMusicEffects()
                   activeOnly, outputLoop, desc->mFlags);
             if ((desc->mFlags & AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD) != 0) {
                 outputOffloaded = outputLoop;
-            }
-            if ((desc->mFlags & AUDIO_OUTPUT_FLAG_SPATIALIZER) != 0) {
-                if (SpatializerHelper::isStereoSpatializationFeatureEnabled(devices.types())) {
-                    outputSpatializer = outputLoop;
-                }
             }
 // QTI_BEGIN: 2018-03-22: Audio: add support to enable track offload using direct output
             if ((desc->mFlags == AUDIO_OUTPUT_FLAG_DIRECT) != 0) {
@@ -4625,8 +4620,6 @@ audio_io_handle_t AudioPolicyManager::selectOutputForMusicEffects()
         }
         if (outputOffloaded != AUDIO_IO_HANDLE_NONE) {
             output = outputOffloaded;
-        } else if (outputSpatializer != AUDIO_IO_HANDLE_NONE) {
-            output = outputSpatializer;
 // QTI_BEGIN: 2024-12-26: Audio: audiopolicy: Fix behavior of selectOutputForMusicEffects
         } else if (outputDirect != AUDIO_IO_HANDLE_NONE) {
              output = outputDirect;
